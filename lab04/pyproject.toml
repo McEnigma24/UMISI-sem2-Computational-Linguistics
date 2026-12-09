@@ -1,0 +1,50 @@
+[project]
+name = "lab04-efficient-attention"
+version = "0.1.0"
+description = "Lab04: memory-efficient Transformer training (BF16, FlashAttention, sliding window, grad checkpointing)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.14.1",
+    "tqdm>=4.67.0",
+    "tensorboard>=2.19.0",
+    "mnists>=0.4.1",
+    "numpy>=2.4.6",
+    "scikit-learn>=1.9.1",
+    "torchvision>=0.28.0",
+    "transformers>=4.48.0",
+    "onnxscript>=0.5.0",
+    "pandas>=2.2.0",
+    "seaborn>=0.13.0",
+    "matplotlib>=3.8.0",
+    "datasets>=3.0.0",
+    "lightning>=2.5.0",
+    "peft>=0.14.0",
+    "torchmetrics>=1.6.0",
+    "flash-attn==2.8.3",
+]
+
+[dependency-groups]
+jupyter = [
+    "jupyterlab>=4.3.0",
+    "ipykernel>=6.29.0",
+    "ipython>=8.30.0",
+    "notebook>=7.3.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.uv]
+default-groups = ["jupyter"]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+torchvision = { index = "pytorch-cu126" }
+# Gotowy wheel (bez kompilacji CUDA): musi pasować do torch 2.14 + cu126 + cp312.
+# Zmiana wersji torch/CUDA/Pythona = zmiana tego URL-a.
+flash-attn = { url = "https://github.com/mjun0812/flash-attention-prebuild-wheels/releases/download/v0.10.0/flash_attn-2.8.3%2Bcu126torch2.14-cp312-cp312-linux_x86_64.whl" }

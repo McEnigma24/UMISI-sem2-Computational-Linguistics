@@ -1,0 +1,120 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[polish]{babel}
+\usepackage{geometry}
+\geometry{margin=2.3cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{float}
+
+\IfFileExists{generated/results_macros.tex}{\input{generated/results_macros.tex}}{}
+
+\newcommand{\maybeinput}[1]{\IfFileExists{generated/#1}{\input{generated/#1}}{}}
+\newcommand{\maybefig}[2][\linewidth]{\IfFileExists{generated/figures/#2}{\includegraphics[width=#1]{generated/figures/#2}}{}}
+
+\title{Lab04: techniki oszczędzania pamięci (model LLaMA-style)}
+\author{UMISI --- Computational Linguistics}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Cel}
+Porównanie technik oszczędzania pamięci przy \textbf{tym samym} modelu językowym, danych WikiText-103 i jednej epoce treningu:
+FP32/TF32, BF16 autocast, FlashAttention~2, lokalne okno oraz gradient checkpointing.
+Mierzymy maksymalny batch (do OOM), pamięć faz kroku (w~tym PyTorch Profiler), czas kroku i epoki oraz perplexity (spójna ewaluacja fp32 + naive attention).
+
+\section{Model i dane}
+\maybeinput{arch_table.tex}
+\textbf{Dane:} WikiText-103 raw, tokenizacja GPT-2 BPE, $\approx$114{,}5\,M tokenów treningowych; bloki 1024 bez nakładania; permutacja bloków seed=42.
+
+\section{Trening i limit pamięci}
+\textbf{Optymalizacja:} AdamW (wd tylko na macierze 2D), lr $6{\times}10^{-4}$, warmup 2\% epoki, cosine do $6{\times}10^{-5}$, clip 1.0.
+Wspólne wagi \texttt{init\_seed42.pt}.
+\textbf{Limit:} \resMemBudget{} GiB na proces (\texttt{set\_per\_process\_memory\_fraction}), bez przelewania do RAM (sysmem fallback wyłączony w panelu NVIDIA).
+\textbf{Sprzęt:} 2$\times$ RTX~3060 12\,GiB; trening równoległy --- osobne runy na GPU (bez DDP).
+
+\begin{figure}[H]
+\centering
+\maybefig{lr_schedule.pdf}
+\caption{Harmonogram learning rate.}
+\end{figure}
+
+\section{Maksymalny batch i profil pamięci}
+\maybeinput{max_bs_table.tex}
+Bazowy batch $B_0=\resBzero{}$ pochodzi z TF32. Warianty ,,max'' używają największego batcha danego reżimu.
+
+\begin{figure}[H]
+\centering
+\maybefig{\textwidth}{maxbs_and_peak.pdf}
+\caption{Maksymalny batch per reżim oraz szczyt pamięci kroku przy $B_0$ (linia: limit \resMemBudget{}~GiB).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\maybefig{\textwidth}{mem_vs_batch.pdf}
+\caption{Sonda pamięci: peak vs.\ batch (z wyszukiwania max batch).}
+\end{figure}
+
+\maybeinput{phase_table.tex}
+\begin{figure}[H]
+\centering
+\maybefig{mem_phases.pdf}
+\caption{Pamięć faz forward / backward / pełny krok ponad stan statyczny przy $B_0$.}
+\end{figure}
+
+Pliki \texttt{results/memprof/timeline\_*.json} oraz \texttt{snapshot\_*.pickle} pochodzą z \texttt{torch.profiler} (timeline pamięci i snapshot CUDA).
+
+\section{Wyniki treningu (\resNruns{} runów)}
+\maybeinput{results_table.tex}
+
+\begin{figure}[H]
+\centering
+\maybefig{timing.pdf}
+\caption{Czas kroku, przepustowość i czas epoki.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\maybefig{val_ppl.pdf}
+\caption{Perplexity walidacyjna po jednej epoce.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\maybefig{ppl_vs_batch.pdf}
+\caption{Perplexity vs.\ rozmiar batcha.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\maybefig{\textwidth}{loss_vs_tokens.pdf}
+\caption{Krzywe straty treningowej w funkcji przetworzonych tokenów.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\maybefig{window_tradeoff.pdf}
+\caption{Okno lokalne: perplexity i czas kroku (128 / 256 / 512 / pełne).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\maybefig{attn_micro.pdf}
+\caption{Mikro-benchmark attention (izolowany forward+backward).}
+\end{figure}
+
+\section{Analiza}
+\textbf{TF32 vs BF16:} oczekujemy większego $B_0$ i krótszego kroku przy BF16 przy zbliżonej jakości.
+\textbf{FlashAttention} redukuje pamięć attention bez zmiany matematyki (w bf16 na treningu).
+\textbf{Okno} obcina zasięg --- trade-off perplexity vs.\ czas; przy $T{=}1024$ okno 256 pomija większość par w bloku.
+\textbf{Gradient checkpointing} wymienia aktywacje na dodatkowy forward w backward.
+Wszystkie piki poniżej limitu \resMemBudget{}~GiB świadczą o braku sysmem spill (w przeciwieństwie do wcześniejszego uruchomienia z batchem 10 w TF32 poza VRAM).
+
+\section{Wnioski}
+Pełna tabela w \texttt{results\_summary.csv}. Największy zysk pamięciowy daje kombinacja FA + GC; największy koszt czasu --- czysty FP32 bez TF32 (sekcja extras).
+
+\end{document}

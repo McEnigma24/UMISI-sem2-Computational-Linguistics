@@ -1,0 +1,16 @@
+\begin{table}[H]
+\centering\small
+\caption{Model z lab01 vs. wariant LLaMA-style użyty w lab04 (identyczny we wszystkich reżimach).}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Element & Lab01 GPT & Ten eksperyment \\
+\midrule
+Normalizacja & Pre-LayerNorm & Pre-RMSNorm (fp32) \\
+FFN & GELU, $d_\mathrm{ff}{=}2048$ & SwiGLU, $d_\mathrm{ff}{=}1344$ \\
+Pozycja & Learned pos.\ emb. & RoPE ($\theta{=}10^4$) \\
+Kontekst & 256 & 1024 \\
+Warstwy / głowy / $d$ & 6 / 8 / 512 & 6 / 8 / 512 \\
+Parametry & $\sim$45{,}M (LN+GELU) & $\sim$44{,}M (tied emb.) \\
+\bottomrule
+\end{tabular}
+\end{table}

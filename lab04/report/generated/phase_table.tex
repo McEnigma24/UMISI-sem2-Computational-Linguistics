@@ -1,0 +1,15 @@
+\begin{table}[H]
+\centering\footnotesize
+\caption{Pamięć faz kroku przy $B_0=6$ (MiB ponad stan statyczny).}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Reżim & Forward $\Delta$ & Backward $\Delta$ & Cały krok $\Delta$ \\
+\midrule
+TF32 & 6519 & 8875 & 1878 \\
+BF16 & 5474 & 6640 & 1273 \\
+FlashAttn & 3558 & 4724 & 1272 \\
+win-256 & 3558 & 4724 & 1272 \\
+GC & 2561 & 3688 & 1272 \\
+\bottomrule
+\end{tabular}
+\end{table}

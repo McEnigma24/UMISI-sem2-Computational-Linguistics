@@ -1,0 +1,21 @@
+\begin{table}[H]
+\centering\footnotesize
+\caption{Wyniki po jednej epoce (ewaluacja: fp32, naive attention).}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Run & BS & Peak MiB & ms/krok & min/epoka & Val PPL & Test PPL \\
+\midrule
+gc-max & 15 & 9695 & 942.0 & 117.7 & 41.26 & 41.10 \\
+flash-max & 10 & 8352 & 265.3 & 49.7 & 43.31 & 43.12 \\
+win256-max & 10 & 8352 & 261.0 & 48.9 & 43.85 & 43.82 \\
+bf16-max & 7 & 8268 & 314.0 & 84.2 & 46.30 & 45.98 \\
+win512-b0 & 6 & 5265 & 167.1 & 52.2 & 48.59 & 48.48 \\
+bf16-b0 & 6 & 7178 & 273.1 & 85.1 & 48.65 & 48.46 \\
+gc-b0 & 6 & 4237 & 340.2 & 106.1 & 48.65 & 48.46 \\
+tf32-max & 6 & 9410 & 351.3 & 110.6 & 48.94 & 48.86 \\
+flash-b0 & 6 & 5265 & 168.0 & 52.6 & 48.96 & 48.78 \\
+win256-b0 & 6 & 5265 & 165.3 & 51.8 & 49.46 & 49.39 \\
+win128-b0 & 6 & 5265 & 164.6 & 51.6 & 51.03 & 50.71 \\
+\bottomrule
+\end{tabular}
+\end{table}

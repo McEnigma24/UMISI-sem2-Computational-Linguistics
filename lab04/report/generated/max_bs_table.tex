@@ -1,0 +1,16 @@
+\begin{table}[H]
+\centering\small
+\caption{Maksymalny batch przy limicie 10.5\,GiB na proces (GPU0, pełny krok).}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Reżim & Max batch \\
+\midrule
+TF32 (bazowy $B_0$) & 6 \\
+BF16 autocast & 7 \\
+BF16 + FlashAttention & 10 \\
+BF16 + okno 256 & 10 \\
+BF16 + gradient checkpointing & 15 \\
+BF16 + FA + GC & 15 \\
+\bottomrule
+\end{tabular}
+\end{table}
